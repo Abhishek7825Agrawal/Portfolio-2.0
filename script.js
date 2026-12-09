@@ -2,10 +2,119 @@
   const body = document.body;
   const header = document.querySelector('.header');
   const progressBar = document.querySelector('.progress');
+  const nav = document.querySelector('#nav');
+  const menuToggle = document.querySelector('.menu-toggle');
   const portrait = document.querySelector('.portrait-story');
   const profilePortraits = [...document.querySelectorAll('[data-photo-reveal]')];
   const projectScenes = [...document.querySelectorAll('.project-art')];
   const prefersReducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+
+  if (nav && menuToggle) {
+    body.classList.add('nav-ready');
+    const closeMenu = () => {
+      nav.classList.remove('open');
+      menuToggle.setAttribute('aria-expanded', 'false');
+      menuToggle.setAttribute('aria-label', 'Open navigation');
+    };
+    menuToggle.addEventListener('click', () => {
+      const open = menuToggle.getAttribute('aria-expanded') !== 'true';
+      nav.classList.toggle('open', open);
+      menuToggle.setAttribute('aria-expanded', String(open));
+      menuToggle.setAttribute('aria-label', open ? 'Close navigation' : 'Open navigation');
+    });
+    nav.addEventListener('click', event => {
+      if (event.target.closest('a')) closeMenu();
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape') closeMenu();
+    });
+  }
+
+  const skillExplorer = document.querySelector('[data-skill-explorer]');
+  if (skillExplorer) {
+    const tabs = [...skillExplorer.querySelectorAll('[role="tab"]')];
+    const nodes = skillExplorer.querySelector('#skill-nodes');
+    const title = skillExplorer.querySelector('#skill-title');
+    const copy = skillExplorer.querySelector('#skill-copy');
+    const panel = skillExplorer.querySelector('#skill-panel');
+    const index = skillExplorer.querySelector('#skill-index');
+    const count = skillExplorer.querySelector('#skill-count');
+    const selected = skillExplorer.querySelector('#skill-selected');
+    const selectedCopy = skillExplorer.querySelector('#skill-selected-copy');
+    const skillNotes = {
+      'C#': 'Used in the Shelfwise project stack.',
+      'ASP.NET Core MVC': 'Framework used to build the Shelfwise project.',
+      '.NET 10': 'Runtime and platform listed for Shelfwise.',
+      'Entity Framework Core': 'Data access technology listed in the Shelfwise stack.',
+      'SQL Server': 'Database technology listed for Shelfwise.',
+      'HTML': 'Used to structure this portfolio and web interfaces.',
+      'CSS': 'Used for responsive layouts, visual styles, and the 3D companion.',
+      'JavaScript': 'Used for portfolio interactions and web project interfaces.',
+      'Python': 'Used in the Advance-IDS and fraud analysis projects.',
+      'FastAPI': 'Used for the UPI Fraud Pattern Analyzer service.',
+      'Scapy': 'Used by the Advance-IDS packet collection workflow.',
+      'NetworkX': 'Used for graph analysis in the UPI fraud project.',
+      'Scikit-learn': 'Used for the Isolation Forest analysis in the UPI project.',
+      'Intrusion detection': 'Explored through the Advance-IDS project.',
+      'Fraud analysis': 'Explored through a transaction analysis project.',
+      'Figma': 'Part of my interface and visual design practice.',
+      'Canva': 'Part of my graphic design practice.',
+      'Wireframing': 'Used to explore interface structure and hierarchy.',
+      'Interface hierarchy': 'A focus in my UI design learning and practice.',
+      'Visual exploration': 'An ongoing personal design practice.'
+    };
+    const selectNode = node => {
+      nodes.querySelectorAll('.skill-node').forEach(item => {
+        const active = item === node;
+        item.classList.toggle('is-selected', active);
+        item.setAttribute('aria-pressed', String(active));
+      });
+      selected.textContent = node.textContent;
+      selectedCopy.textContent = skillNotes[node.textContent] || 'Part of my current project and learning toolkit.';
+    };
+    const activateTab = (tab, focus = false) => {
+      tabs.forEach(item => {
+        const active = item === tab;
+        item.classList.toggle('is-active', active);
+        item.setAttribute('aria-selected', String(active));
+        item.tabIndex = active ? 0 : -1;
+      });
+      panel.setAttribute('aria-labelledby', tab.id);
+      title.textContent = tab.dataset.title;
+      copy.textContent = tab.dataset.copy;
+      index.textContent = `${tab.dataset.index} / ${tab.dataset.title.toUpperCase()}`;
+      const skills = tab.dataset.skills.split('|');
+      count.textContent = `${String(skills.length).padStart(2, '0')} TOOLS`;
+      nodes.setAttribute('aria-label', `${tab.textContent} skills`);
+      nodes.replaceChildren(...skills.map((skill, position) => {
+        const button = document.createElement('button');
+        button.className = `skill-node${position === 0 ? ' is-selected' : ''}`;
+        button.type = 'button';
+        button.setAttribute('aria-pressed', String(position === 0));
+        button.textContent = skill;
+        return button;
+      }));
+      selectNode(nodes.querySelector('.skill-node'));
+      if (focus) tab.focus();
+    };
+    tabs.forEach((tab, position) => {
+      tab.addEventListener('click', () => activateTab(tab));
+      tab.addEventListener('keydown', event => {
+        let next = position;
+        if (event.key === 'ArrowRight') next = (position + 1) % tabs.length;
+        else if (event.key === 'ArrowLeft') next = (position - 1 + tabs.length) % tabs.length;
+        else if (event.key === 'Home') next = 0;
+        else if (event.key === 'End') next = tabs.length - 1;
+        else return;
+        event.preventDefault();
+        activateTab(tabs[next], true);
+      });
+    });
+    nodes.addEventListener('click', event => {
+      const button = event.target.closest('.skill-node');
+      if (button) selectNode(button);
+    });
+  }
 
   let ticking = false;
   const updateScroll = () => {
