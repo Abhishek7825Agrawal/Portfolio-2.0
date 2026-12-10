@@ -1,0 +1,105 @@
+[
+  {
+    "id": "certificate-01",
+    "title": "Android Bug Bounty Hunting: Hunt Like a Rat",
+    "issuer": "Codered",
+    "type": "Course completion validation",
+    "dateAsShown": "6th Jan 2026",
+    "file": "certificates/01-android-bug-bounty-hunting-hunt-like-a-rat.pdf",
+    "preview": "previews/01-android-bug-bounty-hunting-hunt-like-a-rat-preview.webp",
+    "note": "The document explicitly says it verifies course completion and is not a certification."
+  },
+  {
+    "id": "certificate-02",
+    "title": "C Programming",
+    "issuer": "Matrix Computers",
+    "type": "Training / internship certificate",
+    "dateAsShown": "25 February 2022",
+    "file": "certificates/02-c-programming.webp",
+    "preview": "previews/02-c-programming-preview.webp"
+  },
+  {
+    "id": "certificate-03",
+    "title": "OOPS Through Core Java",
+    "issuer": "Matrix Computers",
+    "type": "Training / internship certificate",
+    "dateAsShown": "25 January 2024",
+    "file": "certificates/03-oops-through-core-java.webp",
+    "preview": "previews/03-oops-through-core-java-preview.webp"
+  },
+  {
+    "id": "certificate-04",
+    "title": "C Training",
+    "issuer": "EduPyramids, SINE, IIT Bombay (Spoken Tutorial)",
+    "type": "Course completion certificate",
+    "dateAsShown": "19 November 2025",
+    "file": "certificates/04-c-training.pdf",
+    "preview": "previews/04-c-training-preview.webp",
+    "note": "2 credits; score 80.00%."
+  },
+  {
+    "id": "certificate-05",
+    "title": "Cpp Training",
+    "issuer": "EduPyramids, SINE, IIT Bombay (Spoken Tutorial)",
+    "type": "Course completion certificate",
+    "dateAsShown": "19 November 2025",
+    "file": "certificates/05-cpp-training.pdf",
+    "preview": "previews/05-cpp-training-preview.webp",
+    "note": "2 credits; score 80.00%."
+  },
+  {
+    "id": "certificate-06",
+    "title": "Cybersecurity CTF Hackathon",
+    "issuer": "CyberCure Technologies, in association with Jaipur National University",
+    "type": "Certificate of participation",
+    "dateAsShown": "15th September 2025",
+    "file": "certificates/06-cybersecurity-ctf-hackathon.pdf",
+    "preview": "previews/06-cybersecurity-ctf-hackathon-preview.webp"
+  },
+  {
+    "id": "certificate-07",
+    "title": "Cybersecurity CTF Hackathon",
+    "issuer": "CyberCure Technologies, in association with Jaipur National University",
+    "type": "Certificate of participation",
+    "dateAsShown": "22nd September 2026",
+    "file": "certificates/07-cybersecurity-ctf-hackathon.pdf",
+    "preview": "previews/07-cybersecurity-ctf-hackathon-preview.webp"
+  },
+  {
+    "id": "certificate-08",
+    "title": "Introduction to Critical Infrastructure Protection (ICIP)",
+    "issuer": "OPSWAT Academy",
+    "type": "Course completion / graduate recognition",
+    "dateAsShown": "Issued 11/24/2025; expires 11/24/2026",
+    "file": "certificates/08-introduction-to-critical-infrastructure-protection-icip.pdf",
+    "preview": "previews/08-introduction-to-critical-infrastructure-protection-icip-preview.webp"
+  },
+  {
+    "id": "certificate-09",
+    "title": "Full Stack Development Internship",
+    "issuer": "Thiranex EduTech LLP",
+    "type": "Internship completion certificate",
+    "dateAsShown": "29 May 2026 to 28 June 2026",
+    "file": "certificates/09-full-stack-development-internship.pdf",
+    "preview": "previews/09-full-stack-development-internship-preview.webp"
+  },
+  {
+    "id": "certificate-10",
+    "title": "Ultimate JavaScript Strings",
+    "issuer": "Codered",
+    "type": "Course completion validation",
+    "dateAsShown": "6th Jan 2026",
+    "file": "certificates/10-ultimate-javascript-strings.pdf",
+    "preview": "previews/10-ultimate-javascript-strings-preview.webp",
+    "note": "The document explicitly says it verifies course completion and is not a certification."
+  },
+  {
+    "id": "certificate-11",
+    "title": "UniHack — AI-Powered Product Intelligence for Industrial Commerce",
+    "issuer": "Unilog, in association with Hack2skill",
+    "type": "Certificate of participation",
+    "dateAsShown": "12/11/2026 (as printed; date format not inferred)",
+    "file": "certificates/11-unihack-ai-powered-product-intelligence-for-industrial-commerce.pdf",
+    "preview": "previews/11-unihack-ai-powered-product-intelligence-for-industrial-commerce-preview.webp"
+  }
+]

@@ -360,15 +360,75 @@
   }));
 
   const certificateDialog = document.querySelector('#certificate-preview');
-  const certificateOpener = document.querySelector('[data-certificate-preview]');
-  const certificateClose = certificateDialog?.querySelector('.certificate-dialog-close');
-  if (certificateDialog && certificateOpener) {
-    certificateOpener.addEventListener('click', () => certificateDialog.showModal());
-    certificateClose?.addEventListener('click', () => certificateDialog.close());
+  const certificateViewer = certificateDialog?.querySelector('[data-certificate-viewer]');
+  const certificateStatus = certificateDialog?.querySelector('[data-viewer-status]');
+  const certificateTitle = certificateDialog?.querySelector('#certificate-preview-title');
+  const certificateIssuer = certificateDialog?.querySelector('[data-dialog-issuer]');
+  const certificateType = certificateDialog?.querySelector('[data-dialog-type]');
+  const certificateDate = certificateDialog?.querySelector('[data-dialog-date]');
+  const certificateOriginal = certificateDialog?.querySelector('[data-open-original]');
+  let certificateOpener = null;
+  if (certificateDialog && certificateViewer && certificateStatus && certificateTitle && certificateOriginal) {
+    const showLoadFailure = () => {
+      certificateStatus.hidden = false;
+      certificateStatus.textContent = 'Preview could not load. Use “Open original” to view the source file.';
+    };
+    document.querySelectorAll('[data-certificate-preview]').forEach(button => {
+      button.addEventListener('click', async () => {
+        certificateOpener = button;
+        certificateTitle.textContent = button.dataset.title || 'Certificate preview';
+        if (certificateIssuer) certificateIssuer.textContent = button.dataset.issuer || '';
+        if (certificateType) certificateType.textContent = button.dataset.type || '';
+        if (certificateDate) certificateDate.textContent = button.dataset.date || '';
+        const originalUrl = button.dataset.original || '';
+        certificateOriginal.href = originalUrl || '#';
+        certificateOriginal.hidden = !originalUrl;
+        certificateViewer.querySelectorAll('iframe, img').forEach(viewer => viewer.remove());
+        certificateStatus.hidden = false;
+        certificateStatus.textContent = 'Loading original certificate…';
+        certificateDialog.showModal();
+
+        if (!originalUrl) {
+          showLoadFailure();
+          return;
+        }
+
+        try {
+          const response = await fetch(originalUrl, { method: 'HEAD' });
+          if (!response.ok) throw new Error(`Certificate request returned ${response.status}`);
+        } catch (error) {
+          showLoadFailure();
+          return;
+        }
+        if (!certificateDialog.open) return;
+
+        if (/\.pdf(?:$|[?#])/i.test(originalUrl)) {
+          const frame = document.createElement('iframe');
+          frame.title = `${button.dataset.title || 'Certificate'} original PDF`;
+          frame.src = originalUrl;
+          frame.addEventListener('load', () => { certificateStatus.hidden = true; }, { once: true });
+          frame.addEventListener('error', showLoadFailure, { once: true });
+          certificateViewer.append(frame);
+        } else {
+          const image = document.createElement('img');
+          image.alt = `${button.dataset.title || 'Certificate'} original image`;
+          image.addEventListener('load', () => { certificateStatus.hidden = true; }, { once: true });
+          image.addEventListener('error', showLoadFailure, { once: true });
+          image.src = originalUrl;
+          certificateViewer.append(image);
+        }
+      });
+    });
+    certificateDialog.querySelector('.certificate-dialog-close')?.addEventListener('click', () => certificateDialog.close());
     certificateDialog.addEventListener('click', event => {
       if (event.target === certificateDialog) certificateDialog.close();
     });
-    certificateDialog.addEventListener('close', () => certificateOpener.focus());
+    certificateDialog.addEventListener('close', () => {
+      certificateViewer.querySelectorAll('iframe, img').forEach(viewer => viewer.remove());
+      certificateStatus.hidden = false;
+      certificateStatus.textContent = 'Loading original certificate…';
+      certificateOpener?.focus();
+    });
   }
 
   const revealItems = document.querySelectorAll('.section-top, .section h2, .subsection h2, .dark-section h2, .contact-inner h2, .contact-hero h1, .contact-hero .lead, .contact-portrait, .identity-grid, .split-layout, .profile-copy, .profile-portrait, .page-hero:not(.profile-hero) h1, .page-hero:not(.profile-hero) .lead, .project-card, .timeline, .timeline article, .subprojects article, .process article, .gallery-card, .skill-table article, .contact-methods>*, .footer-row');
