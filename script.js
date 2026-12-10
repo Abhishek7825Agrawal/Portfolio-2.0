@@ -645,7 +645,7 @@
       y: Math.max(76, Math.min(innerHeight - buddyH() - 64, y))
     });
 
-    let pos = clampPos(innerWidth < 700 ? 18 : 34, innerHeight - 175);
+    let pos = clampPos(innerWidth < 700 ? 16 : 34, innerWidth < 700 ? innerHeight - 148 : innerHeight - 175);
     let target = { ...pos };
     let vel = { x: 0, y: 0 };
     let pointer = { x: innerWidth / 2, y: innerHeight / 2, active: false };
@@ -681,11 +681,16 @@
     };
 
     const pickRoamTarget = () => {
+      const mobile = innerWidth < 700;
       const w = innerWidth - buddyW() - pad * 2;
       const h = innerHeight - buddyH() - 140;
-      const edgeBias = Math.random() < 0.65;
-      const rx = edgeBias ? (Math.random() < 0.5 ? pad + Math.random() * 90 : innerWidth - buddyW() - pad - Math.random() * 90) : pad + Math.random() * Math.max(40, w);
-      const ry = 84 + Math.random() * Math.max(40, h);
+      const edgeBias = mobile ? true : Math.random() < 0.65;
+      const rx = edgeBias
+        ? (Math.random() < 0.5 ? pad + Math.random() * (mobile ? 18 : 90) : innerWidth - buddyW() - pad - Math.random() * (mobile ? 18 : 90))
+        : pad + Math.random() * Math.max(40, w);
+      const ry = mobile
+        ? (Math.random() < 0.5 ? innerHeight - buddyH() - 78 - Math.random() * 60 : 84 + Math.random() * 60)
+        : 84 + Math.random() * Math.max(40, h);
       target = clampPos(rx, ry);
       if (Math.random() < 0.35 && !dragState) {
         const pool = buddy.dataset.avatar === 'photo' ? linesPhoto : linesBot;
