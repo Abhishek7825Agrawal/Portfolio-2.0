@@ -454,3 +454,27 @@
   .companion-model,.pet-antenna,.pet-eye,.pet-head,.pet-arm,.pet-leg,.pet-foot{animation:none!important}
   .companion[data-reacting=true] .companion-model{animation:none!important}
 }
+
+/* A restrained text lift on desktop makes key bold copy feel tactile. */
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+  :is(main h1,main h2,main h3,.identity-card strong,.project-art strong){
+    transition:translate .24s cubic-bezier(.2,.7,.2,1),text-shadow .24s ease,color .24s ease;
+    pointer-events:auto;
+  }
+  :is(main h1,main h2,main h3,.identity-card strong):hover{
+    translate:0 -2px;
+    text-shadow:0 5px 18px #3158ff27;
+  }
+  .project-art strong:hover{
+    translate:0 calc(var(--scroll-copy-shift,0px) - 2px);
+    text-shadow:0 5px 18px #3158ff35;
+  }
+  main p :is(strong,b),main li :is(strong,b),.contact-methods strong{
+    transition:color .2s ease,text-shadow .2s ease;
+    pointer-events:auto;
+  }
+  main p :is(strong,b):hover,main li :is(strong,b):hover,.contact-methods strong:hover{
+    color:var(--blue);
+    text-shadow:0 2px 12px #3158ff38;
+  }
+}
