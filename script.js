@@ -1,4 +1,4 @@
-﻿(() => {
+(() => {
   const body = document.body;
   const header = document.querySelector('.header');
   const nav = document.querySelector('#nav');
@@ -40,6 +40,38 @@
   const prefersReducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const finePointer = matchMedia('(hover:hover) and (pointer:fine)').matches;
 
+  if (!prefersReducedMotion.matches) {
+    const curtain = document.createElement('div');
+    curtain.className = 'page-curtain is-entering';
+    curtain.setAttribute('aria-hidden', 'true');
+    body.append(curtain);
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      curtain.classList.remove('is-entering');
+      curtain.classList.add('is-leaving');
+    }));
+    addEventListener('pageshow', event => {
+      if (event.persisted) {
+        curtain.classList.remove('is-entering');
+        curtain.classList.add('is-leaving');
+      }
+    });
+    document.addEventListener('click', event => {
+      const link = event.target.closest('a[href]');
+      if (!link || event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      if (link.target === '_blank' || link.hasAttribute('download')) return;
+      const href = link.getAttribute('href') || '';
+      if (!href || href.startsWith('#') || href.startsWith('mailto:') || href.startsWith('tel:')) return;
+      let nextUrl;
+      try { nextUrl = new URL(link.href, location.href); } catch { return; }
+      if (nextUrl.origin !== location.origin) return;
+      if (nextUrl.pathname === location.pathname && nextUrl.search === location.search) return;
+      event.preventDefault();
+      curtain.classList.remove('is-leaving');
+      curtain.classList.add('is-entering');
+      setTimeout(() => { location.href = nextUrl.href; }, 380);
+    });
+  }
+
   const contactPortrait = document.querySelector('[data-contact-parallax]');
   const contactHero = contactPortrait?.closest('.contact-hero');
   if (contactPortrait && contactHero && finePointer && !prefersReducedMotion.matches) {
@@ -72,40 +104,58 @@
     cursor.className = 'cursor-follower';
     cursor.setAttribute('aria-hidden', 'true');
     body.append(cursor);
-    let cursorX = -40;
-    let cursorY = -40;
-    let cursorFrame = 0;
+    let targetX = -40;
+    let targetY = -40;
+    let currentX = -40;
+    let currentY = -40;
+    let cursorLoop = 0;
+
+    const tickCursor = () => {
+      currentX += (targetX - currentX) * 0.24;
+      currentY += (targetY - currentY) * 0.24;
+      cursor.style.setProperty('--cursor-x', `${currentX.toFixed(1)}px`);
+      cursor.style.setProperty('--cursor-y', `${currentY.toFixed(1)}px`);
+      if (Math.abs(targetX - currentX) > 0.2 || Math.abs(targetY - currentY) > 0.2) {
+        cursorLoop = requestAnimationFrame(tickCursor);
+      } else {
+        cursorLoop = 0;
+      }
+    };
 
     document.addEventListener('pointermove', event => {
       if (event.pointerType !== 'mouse') return;
-      cursorX = event.clientX;
-      cursorY = event.clientY;
-      if (!cursorFrame) cursorFrame = requestAnimationFrame(() => {
-        cursor.style.setProperty('--cursor-x', `${cursorX}px`);
-        cursor.style.setProperty('--cursor-y', `${cursorY}px`);
+      targetX = event.clientX;
+      targetY = event.clientY;
+      if (!cursor.classList.contains('is-visible')) {
+        currentX = targetX;
+        currentY = targetY;
         cursor.classList.add('is-visible');
-        cursorFrame = 0;
-      });
+      }
+      if (!cursorLoop) cursorLoop = requestAnimationFrame(tickCursor);
     }, {passive: true});
     document.addEventListener('pointerover', event => {
       if (event.target.closest('a,button,[role="button"]')) cursor.classList.add('is-active');
+      if (event.target.closest('[data-companion]')) cursor.classList.add('is-companion');
     }, {passive: true});
     document.addEventListener('pointerout', event => {
       const from = event.target.closest('a,button,[role="button"]');
       const to = event.relatedTarget instanceof Element ? event.relatedTarget.closest('a,button,[role="button"]') : null;
       if (from && !to) cursor.classList.remove('is-active');
+      const fromComp = event.target.closest('[data-companion]');
+      const toComp = event.relatedTarget instanceof Element ? event.relatedTarget.closest('[data-companion]') : null;
+      if (fromComp && !toComp) cursor.classList.remove('is-companion');
     }, {passive: true});
     addEventListener('blur', () => cursor.classList.remove('is-visible'));
 
-    document.querySelectorAll('.button').forEach(button => {
+    document.querySelectorAll('.button, .header-link, .companion-reset').forEach(button => {
       let frame = 0;
       let x = 0;
       let y = 0;
       button.addEventListener('pointermove', event => {
         if (event.pointerType !== 'mouse') return;
         const bounds = button.getBoundingClientRect();
-        x = Math.max(-6, Math.min(6, (event.clientX - bounds.left - bounds.width / 2) * .1));
-        y = Math.max(-5, Math.min(5, (event.clientY - bounds.top - bounds.height / 2) * .12));
+        x = Math.max(-7, Math.min(7, (event.clientX - bounds.left - bounds.width / 2) * .12));
+        y = Math.max(-6, Math.min(6, (event.clientY - bounds.top - bounds.height / 2) * .14));
         if (!frame) frame = requestAnimationFrame(() => {
           button.style.setProperty('--mag-x', `${x}px`);
           button.style.setProperty('--mag-y', `${y}px`);
@@ -124,26 +174,34 @@
   const heroScene = document.querySelector('.hero-art');
   if (heroScene && finePointer && !prefersReducedMotion.matches) {
     const depthLayers = [...heroScene.querySelectorAll('[data-depth]')].map(layer => [layer, Number(layer.dataset.depth) || 0]);
+    let targetSceneX = 0;
+    let targetSceneY = 0;
     let sceneX = 0;
     let sceneY = 0;
     let sceneFrame = 0;
     const paintScene = () => {
+      sceneX += (targetSceneX - sceneX) * 0.14;
+      sceneY += (targetSceneY - sceneY) * 0.14;
       depthLayers.forEach(([layer, depth]) => {
-        layer.style.setProperty('--depth-x', `${sceneX * depth * 22}px`);
-        layer.style.setProperty('--depth-y', `${sceneY * depth * 18}px`);
+        layer.style.setProperty('--depth-x', `${(sceneX * depth * 26).toFixed(1)}px`);
+        layer.style.setProperty('--depth-y', `${(sceneY * depth * 22).toFixed(1)}px`);
       });
-      sceneFrame = 0;
+      if (Math.abs(targetSceneX - sceneX) > 0.005 || Math.abs(targetSceneY - sceneY) > 0.005) {
+        sceneFrame = requestAnimationFrame(paintScene);
+      } else {
+        sceneFrame = 0;
+      }
     };
     heroScene.addEventListener('pointermove', event => {
       if (event.pointerType !== 'mouse') return;
       const bounds = heroScene.getBoundingClientRect();
-      sceneX = ((event.clientX - bounds.left) / bounds.width - .5) * 2;
-      sceneY = ((event.clientY - bounds.top) / bounds.height - .5) * 2;
+      targetSceneX = ((event.clientX - bounds.left) / bounds.width - .5) * 2;
+      targetSceneY = ((event.clientY - bounds.top) / bounds.height - .5) * 2;
       if (!sceneFrame) sceneFrame = requestAnimationFrame(paintScene);
     }, {passive: true});
     heroScene.addEventListener('pointerleave', () => {
-      sceneX = 0;
-      sceneY = 0;
+      targetSceneX = 0;
+      targetSceneY = 0;
       if (!sceneFrame) sceneFrame = requestAnimationFrame(paintScene);
     });
   }
@@ -159,15 +217,20 @@
       const amount = Math.max(0, Math.min(1, -portrait.getBoundingClientRect().top / travel));
       const frame = portrait.querySelector('.portrait-frame');
       const copy = portrait.querySelector('.portrait-copy');
+      const mark = portrait.querySelector('.portrait-mark');
       const inset = 13 * (1 - amount);
       const radius = 170 * (1 - amount);
       if (frame) {
         frame.style.clipPath = `inset(${inset}% ${inset}% round ${radius}px)`;
         frame.style.transform = `translateY(${(1 - amount) * 22}px) scale(${.84 + amount * .16})`;
+        frame.style.setProperty('--portrait-gray', String(Math.max(0, 1 - amount * 0.85).toFixed(2)));
       }
       if (copy) {
         copy.style.opacity = String(1 - amount * .78);
         copy.style.transform = `translateY(${-amount * 34}px)`;
+      }
+      if (mark) {
+        mark.style.setProperty('--mark-shift', `${(-amount * 42).toFixed(1)}px`);
       }
     }
 
@@ -440,10 +503,345 @@
         observer.unobserve(entry.target);
       }
     }), { threshold: .01, rootMargin: '0px 0px -8% 0px' });
-    revealItems.forEach((item, index) => {
+    const siblingCounters = new WeakMap();
+    revealItems.forEach(item => {
+      const parent = item.parentElement || document.body;
+      const count = siblingCounters.get(parent) || 0;
+      siblingCounters.set(parent, count + 1);
       item.classList.add('reveal-item');
-      item.style.setProperty('--reveal-delay', `${Math.min(index % 4, 3) * 65}ms`);
+      item.style.setProperty('--reveal-delay', `${Math.min(count, 5) * 70}ms`);
       observer.observe(item);
     });
+  }
+
+  /* 1-click Copy Email for recruiters */
+  document.querySelectorAll('[data-copy-email]').forEach(btn => {
+    let copyTimer = 0;
+    btn.addEventListener('click', async () => {
+      const email = btn.dataset.copyEmail || 'abhi7825agrawal@gmail.com';
+      try {
+        await navigator.clipboard.writeText(email);
+      } catch {
+        const tmp = document.createElement('textarea');
+        tmp.value = email;
+        tmp.style.position = 'fixed';
+        tmp.style.opacity = '0';
+        document.body.append(tmp);
+        tmp.select();
+        document.execCommand('copy');
+        tmp.remove();
+      }
+      const prev = btn.textContent;
+      btn.textContent = 'Copied!';
+      btn.classList.add('is-copied');
+      clearTimeout(copyTimer);
+      copyTimer = setTimeout(() => {
+        btn.textContent = prev;
+        btn.classList.remove('is-copied');
+      }, 1800);
+    });
+  });
+
+  /* Live screen-roaming companion (Robot Pet + Abhishek Live Photo mode) */
+  if (!prefersReducedMotion.matches) {
+    const storedAvatar = sessionStorage.getItem('buddyAvatar') || 'bot';
+    const storedMode = sessionStorage.getItem('buddyMode') || 'roam';
+    const storedHidden = sessionStorage.getItem('buddyHidden') === '1';
+
+    const buddy = document.createElement('div');
+    buddy.className = 'live-buddy is-idle';
+    buddy.dataset.avatar = storedAvatar;
+    buddy.setAttribute('role', 'region');
+    buddy.setAttribute('aria-label', 'Interactive live companion. Drag to move, click to play.');
+    buddy.innerHTML = `
+      <div class="live-buddy-bubble" role="status" aria-live="polite"></div>
+      <div class="live-buddy-body">
+        <div class="buddy-bot" aria-hidden="true">
+          <svg class="buddy-svg" viewBox="0 0 90 102" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="droidBody" x1="18" y1="14" x2="72" y2="82" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#FFFFFF"/>
+                <stop offset="60%" stop-color="#EAF1FF"/>
+                <stop offset="100%" stop-color="#C8DAFF"/>
+              </linearGradient>
+              <linearGradient id="droidVisor" x1="22" y1="22" x2="68" y2="46" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#0D1529"/>
+                <stop offset="100%" stop-color="#192A52"/>
+              </linearGradient>
+            </defs>
+            <ellipse class="droid-ring" cx="45" cy="94" rx="19" ry="4" fill="#3158FF" fill-opacity="0.28"/>
+            <path class="droid-ring" d="M33 82H57L53 90H37L33 82Z" fill="#3158FF" fill-opacity="0.24" stroke="#3158FF" stroke-width="1.5"/>
+            <line x1="45" y1="15" x2="45" y2="7" stroke="#4D6294" stroke-width="3" stroke-linecap="round"/>
+            <circle class="droid-antenna-tip" cx="45" cy="6" r="4.5" fill="#D8FF3F" stroke="#2D3B5F" stroke-width="2"/>
+            <rect x="13" y="29" width="6" height="14" rx="3" fill="#7797E8" stroke="#2D3B5F" stroke-width="2"/>
+            <rect x="71" y="29" width="6" height="14" rx="3" fill="#7797E8" stroke="#2D3B5F" stroke-width="2"/>
+            <g class="droid-arm-l">
+              <rect x="9" y="54" width="12" height="20" rx="6" fill="url(#droidBody)" stroke="#3A4C76" stroke-width="2.2"/>
+              <circle cx="15" cy="70" r="2.5" fill="#3158FF"/>
+            </g>
+            <g class="droid-arm-r">
+              <rect x="69" y="54" width="12" height="20" rx="6" fill="url(#droidBody)" stroke="#3A4C76" stroke-width="2.2"/>
+              <circle cx="75" cy="70" r="2.5" fill="#3158FF"/>
+            </g>
+            <rect x="24" y="50" width="42" height="32" rx="14" fill="url(#droidBody)" stroke="#3A4C76" stroke-width="2.4"/>
+            <circle class="droid-core" cx="45" cy="65" r="7" fill="#D8FF3F" stroke="#3158FF" stroke-width="2.4"/>
+            <circle cx="45" cy="65" r="2.5" fill="#111214"/>
+            <rect x="18" y="15" width="54" height="38" rx="17" fill="url(#droidBody)" stroke="#3A4C76" stroke-width="2.4"/>
+            <rect x="23" y="21" width="44" height="25" rx="11" fill="url(#droidVisor)" stroke="#3158FF" stroke-width="1.4"/>
+            <g class="droid-eye-group">
+              <circle cx="35" cy="33.5" r="6" fill="#3158FF" fill-opacity="0.22"/>
+              <circle cx="55" cy="33.5" r="6" fill="#3158FF" fill-opacity="0.22"/>
+              <g class="droid-pupil">
+                <circle cx="35" cy="33.5" r="3.6" fill="#D8FF3F"/>
+                <circle cx="55" cy="33.5" r="3.6" fill="#D8FF3F"/>
+                <circle cx="36.2" cy="32.2" r="1.2" fill="#FFFFFF"/>
+                <circle cx="56.2" cy="32.2" r="1.2" fill="#FFFFFF"/>
+              </g>
+            </g>
+            <g class="droid-eyes-happy" stroke="#D8FF3F" stroke-width="2.6" stroke-linecap="round">
+              <path d="M30 35C32 30 38 30 40 35"/>
+              <path d="M50 35C52 30 58 30 60 35"/>
+            </g>
+            <g class="droid-eyes-shock" stroke="#FF6B35" stroke-width="2.4">
+              <circle cx="35" cy="33.5" r="4.5" fill="#0D1529"/>
+              <circle cx="55" cy="33.5" r="4.5" fill="#0D1529"/>
+            </g>
+          </svg>
+        </div>
+        <div class="buddy-photo" aria-hidden="true">
+          <img src="/assets/abhishek-portrait.jpg" alt="Abhishek Agrawal live avatar">
+          <span class="buddy-photo-dot"></span>
+        </div>
+      </div>
+    `;
+
+    const dock = document.createElement('div');
+    dock.className = 'buddy-dock';
+    dock.setAttribute('aria-label', 'Live companion controls');
+    dock.innerHTML = `
+      <button type="button" data-buddy-mode="roam" aria-pressed="${storedMode === 'roam'}">Roam</button>
+      <button type="button" data-buddy-mode="follow" aria-pressed="${storedMode === 'follow'}">Follow</button>
+      <button type="button" data-buddy-avatar aria-pressed="${storedAvatar === 'photo'}">${storedAvatar === 'photo' ? 'Bot' : 'Live Pic'}</button>
+      <button type="button" class="dock-hide" data-buddy-hide aria-label="Hide live companion" title="Hide companion">×</button>
+    `;
+
+    const reopenBtn = document.createElement('button');
+    reopenBtn.type = 'button';
+    reopenBtn.className = 'buddy-reopen';
+    reopenBtn.innerHTML = '<i></i><span>LIVE BUDDY</span>';
+
+    body.append(buddy, dock, reopenBtn);
+
+    const bubble = buddy.querySelector('.live-buddy-bubble');
+    const eyes = [...buddy.querySelectorAll('.droid-pupil')];
+    const avatarBtn = dock.querySelector('[data-buddy-avatar]');
+    const modeBtns = [...dock.querySelectorAll('[data-buddy-mode]')];
+
+    const pad = 16;
+    const buddyW = () => buddy.offsetWidth || 88;
+    const buddyH = () => buddy.offsetHeight || 108;
+    const clampPos = (x, y) => ({
+      x: Math.max(pad, Math.min(innerWidth - buddyW() - pad, x)),
+      y: Math.max(76, Math.min(innerHeight - buddyH() - 64, y))
+    });
+
+    let pos = clampPos(innerWidth < 700 ? 18 : 34, innerHeight - 175);
+    let target = { ...pos };
+    let vel = { x: 0, y: 0 };
+    let pointer = { x: innerWidth / 2, y: innerHeight / 2, active: false };
+    let mode = storedMode;
+    let isHidden = storedHidden;
+    let dragState = null;
+    let bubbleTimer = 0;
+    let roamTimer = 0;
+    let reactTimer = 0;
+
+    const linesBot = [
+      'Scanning Advance-IDS... clean.',
+      'ASP.NET Core 10 & C# ready!',
+      'Drag me anywhere on screen!',
+      'Try "Live Pic" mode →',
+      'UPI anomaly check: 0% fraud',
+      'Double-click for a 360° flip!'
+    ];
+    const linesPhoto = [
+      'Live Abhishek mode!',
+      'Full-Stack × Cyber Security',
+      'Let’s build something secure.',
+      'Click for a quick spin!',
+      'Based in Jaipur · Open to work'
+    ];
+
+    const say = (text, duration = 2600) => {
+      if (isHidden) return;
+      bubble.textContent = text;
+      bubble.classList.add('is-open');
+      clearTimeout(bubbleTimer);
+      bubbleTimer = setTimeout(() => bubble.classList.remove('is-open'), duration);
+    };
+
+    const pickRoamTarget = () => {
+      const w = innerWidth - buddyW() - pad * 2;
+      const h = innerHeight - buddyH() - 140;
+      const edgeBias = Math.random() < 0.65;
+      const rx = edgeBias ? (Math.random() < 0.5 ? pad + Math.random() * 90 : innerWidth - buddyW() - pad - Math.random() * 90) : pad + Math.random() * Math.max(40, w);
+      const ry = 84 + Math.random() * Math.max(40, h);
+      target = clampPos(rx, ry);
+      if (Math.random() < 0.35 && !dragState) {
+        const pool = buddy.dataset.avatar === 'photo' ? linesPhoto : linesBot;
+        say(pool[Math.floor(Math.random() * pool.length)], 2400);
+      }
+    };
+
+    const scheduleRoam = () => {
+      clearTimeout(roamTimer);
+      roamTimer = setTimeout(() => {
+        if (mode === 'roam' && !dragState && !isHidden) pickRoamTarget();
+        scheduleRoam();
+      }, 3200 + Math.random() * 2600);
+    };
+
+    const syncVisibility = () => {
+      buddy.classList.toggle('is-hidden', isHidden);
+      dock.style.display = isHidden ? 'none' : 'flex';
+      reopenBtn.classList.toggle('is-visible', isHidden);
+      sessionStorage.setItem('buddyHidden', isHidden ? '1' : '0');
+    };
+    syncVisibility();
+
+    const triggerPlay = (spin = false) => {
+      buddy.classList.remove('is-happy', 'is-spin');
+      void buddy.offsetWidth;
+      buddy.classList.add(spin ? 'is-spin' : 'is-happy');
+      const pool = buddy.dataset.avatar === 'photo' ? linesPhoto : linesBot;
+      say(spin ? 'Wheee! 360°' : pool[Math.floor(Math.random() * pool.length)], 2000);
+      clearTimeout(reactTimer);
+      reactTimer = setTimeout(() => buddy.classList.remove('is-happy', 'is-spin'), 700);
+    };
+
+    document.addEventListener('pointermove', event => {
+      pointer.x = event.clientX;
+      pointer.y = event.clientY;
+      pointer.active = true;
+      if (dragState) {
+        const next = clampPos(event.clientX - dragState.ox, event.clientY - dragState.oy);
+        vel.x = next.x - pos.x;
+        vel.y = next.y - pos.y;
+        pos = next;
+        target = { ...pos };
+        if (Math.hypot(event.clientX - dragState.sx, event.clientY - dragState.sy) > 6) dragState.moved = true;
+      }
+    }, { passive: true });
+
+    buddy.addEventListener('pointerdown', event => {
+      if (event.button !== 0) return;
+      dragState = {
+        sx: event.clientX, sy: event.clientY,
+        ox: event.clientX - pos.x, oy: event.clientY - pos.y,
+        moved: false
+      };
+      buddy.classList.add('is-dragging');
+      buddy.setPointerCapture(event.pointerId);
+    });
+
+    const endDrag = event => {
+      if (!dragState) return;
+      const wasClick = !dragState.moved;
+      dragState = null;
+      buddy.classList.remove('is-dragging');
+      if (buddy.hasPointerCapture(event.pointerId)) buddy.releasePointerCapture(event.pointerId);
+      if (wasClick) {
+        triggerPlay(false);
+      } else {
+        target = clampPos(pos.x + vel.x * 6, pos.y + vel.y * 6);
+      }
+    };
+    buddy.addEventListener('pointerup', endDrag);
+    buddy.addEventListener('pointercancel', endDrag);
+    buddy.addEventListener('dblclick', () => triggerPlay(true));
+
+    modeBtns.forEach(btn => btn.addEventListener('click', () => {
+      mode = btn.dataset.buddyMode;
+      sessionStorage.setItem('buddyMode', mode);
+      modeBtns.forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+      if (mode === 'roam') {
+        pickRoamTarget();
+        say('Roaming mode ON!');
+      } else {
+        say('Following your cursor!');
+      }
+    }));
+
+    avatarBtn.addEventListener('click', () => {
+      const next = buddy.dataset.avatar === 'photo' ? 'bot' : 'photo';
+      buddy.dataset.avatar = next;
+      sessionStorage.setItem('buddyAvatar', next);
+      avatarBtn.setAttribute('aria-pressed', String(next === 'photo'));
+      avatarBtn.textContent = next === 'photo' ? 'Bot' : 'Live Pic';
+      triggerPlay(true);
+    });
+
+    dock.querySelector('[data-buddy-hide]').addEventListener('click', () => {
+      isHidden = true;
+      syncVisibility();
+    });
+    reopenBtn.addEventListener('click', () => {
+      isHidden = false;
+      syncVisibility();
+      triggerPlay(false);
+    });
+
+    addEventListener('resize', () => {
+      pos = clampPos(pos.x, pos.y);
+      target = clampPos(target.x, target.y);
+    }, { passive: true });
+
+    const tickBuddy = () => {
+      if (!isHidden && !dragState) {
+        if (mode === 'follow' && pointer.active) {
+          const offsetX = pointer.x > innerWidth * 0.65 ? -86 : 48;
+          const offsetY = pointer.y > innerHeight * 0.72 ? -96 : 24;
+          target = clampPos(pointer.x + offsetX, pointer.y + offsetY);
+        }
+        const dx = target.x - pos.x;
+        const dy = target.y - pos.y;
+        const dist = Math.hypot(dx, dy);
+        const speed = mode === 'follow' ? 0.085 : 0.032;
+
+        if (dist > 1.5) {
+          pos.x += dx * speed;
+          pos.y += dy * speed;
+          buddy.classList.add('is-walking');
+          buddy.classList.remove('is-idle');
+          const flip = dx < -2 ? -1 : dx > 2 ? 1 : Number(buddy.style.getPropertyValue('--buddy-flip') || 1);
+          buddy.style.setProperty('--buddy-flip', String(flip));
+          buddy.style.setProperty('--buddy-tilt', `${Math.max(-9, Math.min(9, dx * 0.08)).toFixed(1)}deg`);
+        } else {
+          buddy.classList.remove('is-walking');
+          buddy.classList.add('is-idle');
+          buddy.style.setProperty('--buddy-tilt', '0deg');
+        }
+
+        // Eye gaze tracks cursor
+        const cx = pos.x + buddyW() / 2;
+        const cy = pos.y + buddyH() / 2;
+        const gx = Math.max(-2.5, Math.min(2.5, (pointer.x - cx) / 90));
+        const gy = Math.max(-2.5, Math.min(2.5, (pointer.y - cy) / 90));
+        eyes.forEach(eye => {
+          eye.style.setProperty('--buddy-gaze-x', `${gx.toFixed(2)}px`);
+          eye.style.setProperty('--buddy-gaze-y', `${gy.toFixed(2)}px`);
+        });
+      }
+
+      buddy.style.setProperty('--buddy-x', `${pos.x.toFixed(1)}px`);
+      buddy.style.setProperty('--buddy-y', `${pos.y.toFixed(1)}px`);
+      requestAnimationFrame(tickBuddy);
+    };
+
+    if (!isHidden) {
+      setTimeout(() => say('Hey! Drag or click me!', 2500), 1100);
+    }
+    scheduleRoam();
+    requestAnimationFrame(tickBuddy);
   }
 })();
