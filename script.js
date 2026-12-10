@@ -1,4 +1,13 @@
 (() => {
+  /* Vercel Web Analytics (plain HTML/static site integration) */
+  if (!/^(localhost|127\.0\.0\.1|192\.168\.)/.test(location.hostname)) {
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    const vaScript = document.createElement('script');
+    vaScript.defer = true;
+    vaScript.src = '/_vercel/insights/script.js';
+    document.head.append(vaScript);
+  }
+
   const body = document.body;
   const header = document.querySelector('.header');
   const nav = document.querySelector('#nav');
